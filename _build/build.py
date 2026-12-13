@@ -295,8 +295,6 @@ MSG_PROJECTS = "السلام عليكم، شفت أعمالكم وعايز تن�
 # home
 GRID_HOME = re.compile(r'<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">(?:<a class="group card[^"]*" href="#/projects/.*?</a>)+</div>', re.S)
 home = T["/"]
-home = set_h1(home, SEO[""]["h1"])
-home = home.replace("اختار نظام الفتح واللون والزجاج المناسب لمساحتك", "لبيت أهدى وأكثر راحة: اختار نظام الفتح واللون والزجاج المناسب لمساحتك", 1)
 home = home.replace("</section><section class=\"container-x relative z-10 -mt-14", "</section><section class=\"container-x relative z-10 -mt-14", 1)
 home = GRID_HOME.sub(lambda m: content.project_cards("", limit=3), home, count=1)
 home += content.home_extra()
