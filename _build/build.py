@@ -38,6 +38,9 @@ for name, data in zip(font_names, fonts):
     css = css.replace(f"url(data:font/woff2;base64,{data})", f"url(fonts/{name}.woff2)", 1)
 open(f"{OUT}/assets/site.css", "w", encoding="utf-8").write(css)
 HERE = os.path.dirname(os.path.abspath(__file__))
+os.makedirs(f"{OUT}/assets/projects", exist_ok=True)
+for f in os.listdir(os.path.join(HERE, "projects")):
+    open(f"{OUT}/assets/projects/{f}", "wb").write(open(os.path.join(HERE, "projects", f), "rb").read())
 for asset in ("favicon.png", "logo.png", "logo-mark.png", "og-image.jpg"):
     open(f"{OUT}/assets/{asset}", "wb").write(open(os.path.join(HERE, asset), "rb").read())
 
@@ -64,8 +67,10 @@ def map_route(r):
         out = ""
     elif path == "/factory-supplies" and p.get("group") in GROUP:
         out = f"factory-supplies/{GROUP[p['group']]}/"
-    elif path == "/projects" and p.get("f"):
-        out = f"projects/{p['f']}/"
+    elif path.startswith("/projects/") and path.split("/")[2] not in {x["slug"] for x in content.PROJECTS}:
+        out = "projects/"  # old sample projects were removed
+    elif path == "/projects":
+        out = "projects/"
     elif path == "/contact":
         out = "contact/factory/" if p.get("type") == "factory" else "contact/"
         extra = {k: v for k, v in p.items() if k in ("product", "project", "item")}
@@ -84,9 +89,37 @@ def relink(fragment, root):
 
 
 def clean(fragment):
-    fragment = fragment.replace("<!--$--><!--/$-->", "").replace("<!-- -->", "")
+    fragment = relocate(fragment.replace("<!--$--><!--/$-->", "").replace("<!-- -->", ""))
     fragment = re.sub(r'<input type="hidden" name="\$ACTION[^"]*"(?: value="[^"]*")?/>', "", fragment)
     fragment = re.sub(r'<form ([^>]*?) action="" encType="multipart/form-data" method="POST">', r"<form \1>", fragment)
+    return fragment
+
+
+MAP_CARD = re.compile(r'<div class="card overflow-hidden"><iframe title="موقع مزايا على الخريطة".*?الاتجاهات على الخريطة</a></div></div>', re.S)
+PIN = re.search(r'<p class="flex items-center gap-2 font-bold">(<svg.*?</svg>)', s, re.S).group(1)
+NAV_ICON = re.search(r'class="btn-outline py-2">(<svg.*?</svg>)', s, re.S).group(1)
+
+
+def maps_dir(q):
+    return "https://www.google.com/maps/dir/?api=1&amp;destination=" + quote(q)
+
+
+def locations_card():
+    hq = content.LOCATIONS[0][2]
+    out = ('<div class="card overflow-hidden"><iframe title="المقر الرئيسي لمزايا على الخريطة" '
+           f'src="https://www.google.com/maps?q={quote(hq)}&amp;output=embed&amp;hl=ar" class="h-80 w-full border-0" '
+           'loading="lazy" referrerPolicy="no-referrer-when-downgrade"></iframe><div class="divide-y divide-black/5">')
+    for label, addr, q in content.LOCATIONS:
+        out += ('<div class="flex flex-wrap items-center justify-between gap-3 p-5">'
+                f'<p class="flex items-center gap-2"><span class="text-brand">{PIN}</span><span><span class="font-bold">{label}:</span> {addr}</span></p>'
+                f'<a href="{maps_dir(q)}" target="_blank" rel="noopener noreferrer" class="btn-outline py-2">{NAV_ICON} الاتجاهات</a></div>')
+    return out + "</div></div>"
+
+
+def relocate(fragment):
+    fragment = MAP_CARD.sub(lambda m: locations_card(), fragment)
+    fragment = fragment.replace("أو زورنا في المعرض.", "أو زورنا في المقر الرئيسي بالرحاب.")
+    fragment = fragment.replace('placeholder="مثال: سمالوط، المنيا"', 'placeholder="مثال: القاهرة الجديدة"')
     return fragment
 
 
@@ -149,6 +182,10 @@ EXTRA_FOOTER_LINKS = [
 
 def build_footer(root):
     f = logo(clean(footer), root)
+    m = re.search(r'<p class="flex items-center gap-2">(<svg.*?</svg>) قلوصنا، سمالوط، المنيا</p>', f, re.S)
+    f = f.replace(m.group(0), "".join(
+        f'<p class="flex items-center gap-2">{m.group(1)}<span><span class="font-bold text-white">{label}:</span> {addr}</span></p>'
+        for label, addr, _ in content.LOCATIONS))
     extra = "".join(f'<li><a class="hover:text-accent" href="#/{p.rstrip("/")}">{t}</a></li>' for p, t in EXTRA_FOOTER_LINKS)
     f = f.replace('تواصل معنا</a></li></ul>', 'تواصل معنا</a></li>' + extra + "</ul>", 1)
     return relink(f, root)
@@ -164,13 +201,21 @@ LOCAL_BUSINESS = {
     "@id": BASE + "#business",
     "name": "مزايا للأبواب والشبابيك",
     "alternateName": ["MAZAYA U-PVC", "مزايا UPVC"],
-    "description": "أبواب وشبابيك UPVC وتقفيل بلكونات للشقق والفيلات، وتوريد قطاعات Wintech التركية والإكسسوارات التركية وحديد التقوية لمصانع UPVC.",
+    "description": "أبواب وشبابيك UPVC وتقفيل بلكونات للشقق والفيلات، وتوريد قطاعات Wintech التركية والإكسسوارات التركية وحديد التقوية لمصانع UPVC. المقر الرئيسي في الرحاب، والمصنع في مدينة بدر، ومخازن القطاعات في المنيا.",
     "url": BASE,
     "logo": BASE + "assets/logo.png",
     "image": BASE + "assets/og-image.jpg",
     "telephone": "+201008082544",
-    "address": {"@type": "PostalAddress", "addressLocality": "قلوصنا، سمالوط", "addressRegion": "المنيا", "addressCountry": "EG"},
-    "areaServed": [{"@type": "AdministrativeArea", "name": "محافظة المنيا"}, {"@type": "City", "name": "سمالوط"}],
+    "address": {"@type": "PostalAddress", "streetAddress": "بجوار بوابة 24، الرحاب", "addressLocality": "القاهرة الجديدة",
+                "addressRegion": "القاهرة", "addressCountry": "EG"},
+    "areaServed": [{"@type": "City", "name": "القاهرة الجديدة"}, {"@type": "AdministrativeArea", "name": "محافظة القاهرة"},
+                   {"@type": "AdministrativeArea", "name": "محافظة المنيا"}],
+    "department": [
+        {"@type": "LocalBusiness", "name": "مصنع مزايا UPVC", "telephone": "+201008082544",
+         "address": {"@type": "PostalAddress", "streetAddress": "منطقة الـ250 فدان", "addressLocality": "مدينة بدر", "addressRegion": "القاهرة", "addressCountry": "EG"}},
+        {"@type": "LocalBusiness", "name": "مخازن قطاعات مزايا", "telephone": "+201008082544",
+         "address": {"@type": "PostalAddress", "addressLocality": "المنيا", "addressRegion": "المنيا", "addressCountry": "EG"}},
+    ],
     "knowsAbout": ["شبابيك UPVC", "أبواب UPVC", "تقفيل بلكونات UPVC", "قطاعات Wintech التركية"],
 }
 
@@ -182,7 +227,7 @@ def breadcrumb_ld(items):
     }
 
 
-def page(path, *, title, desc, body, section=None, wa_msg, noindex=False, ld=(), og_type="website", verify=False):
+def page(path, *, title, desc, body, section=None, wa_msg, noindex=False, ld=(), og_type="website", verify=False, og_image="assets/og-image.jpg"):
     depth = path.count("/")
     root = "../" * depth
     body = relink(clean(body), root)
@@ -201,8 +246,8 @@ def page(path, *, title, desc, body, section=None, wa_msg, noindex=False, ld=(),
         f'<meta property="og:type" content="{og_type}"><meta property="og:locale" content="ar_EG">',
         '<meta property="og:site_name" content="مزايا للأبواب والشبابيك MAZAYA U-PVC">',
         f'<meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}">',
-        f'<meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}assets/og-image.jpg">',
-        '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
+        f'<meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}{og_image}">',
+        '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if og_image.endswith("og-image.jpg") else "",
         '<meta name="twitter:card" content="summary_large_image">',
         f'<link rel="preload" href="{root}assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>',
         f'<link rel="stylesheet" href="{root}assets/site.css">',
@@ -248,10 +293,12 @@ MSG_FACTORY = "السلام عليكم، عايز تسعير توريد لمصن
 MSG_PROJECTS = "السلام عليكم، شفت أعمالكم وعايز تنفيذ مشابه."
 
 # home
+GRID_HOME = re.compile(r'<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">(?:<a class="group card[^"]*" href="#/projects/.*?</a>)+</div>', re.S)
 home = T["/"]
 home = set_h1(home, SEO[""]["h1"])
 home = home.replace("اختار نظام الفتح واللون والزجاج المناسب لمساحتك", "لبيت أهدى وأكثر راحة: اختار نظام الفتح واللون والزجاج المناسب لمساحتك", 1)
 home = home.replace("</section><section class=\"container-x relative z-10 -mt-14", "</section><section class=\"container-x relative z-10 -mt-14", 1)
+home = GRID_HOME.sub(lambda m: content.project_cards(""), home, count=1)
 home += content.home_extra()
 page("", **SEO[""]["meta"], body=home, section="", wa_msg=MSG_HOME, verify=True,
      ld=[LOCAL_BUSINESS, {"@context": "https://schema.org", "@type": "WebSite", "name": "مزايا للأبواب والشبابيك", "url": BASE, "inLanguage": "ar"}])
@@ -281,8 +328,8 @@ for route, body in T.items():
     name = h1_of(body)
     cat = re.search(r'href="#/products@(\w+)"', body).group(1)
     cat_name, cat_path = CAT_NAME[cat]
-    desc = clip(f"{name} UPVC من مزايا: {first_p(body) or ''}", 120) + " اطلب عرض سعر في المنيا وسمالوط."
-    page(f"products/{slug}/", title=f"{name} UPVC في المنيا | مزايا", desc=desc, body=body, section="products/",
+    desc = clip(f"{name} UPVC من مزايا: {first_p(body) or ''}", 120) + " اطلب عرض سعر من مزايا."
+    page(f"products/{slug}/", title=f"{name} UPVC | مزايا", desc=desc, body=body, section="products/",
          wa_msg=f"السلام عليكم، عايز عرض سعر {name}. المقاسات التقريبية: ",
          ld=[breadcrumb_ld([("الرئيسية", ""), ("الأبواب والشبابيك", "products/"), (cat_name, cat_path), (name, f"products/{slug}/")])])
 
@@ -297,22 +344,23 @@ for group, slug in GROUP.items():
     page(f"factory-supplies/{slug}/", **cfg["meta"], body=body, section="factory-supplies/", wa_msg=cfg["wa"],
          ld=[breadcrumb_ld([("الرئيسية", ""), ("توريدات المصانع", "factory-supplies/"), (cfg["h1"], f"factory-supplies/{slug}/")])])
 
-# projects (sample projects: detail + filter pages stay out of Google until real photos are added)
+# projects: real photos from the company (the old sample projects were removed)
+GRID = re.compile(r'<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">(?:<a class="group card[^"]*" href="#/projects/.*?</a>)+</div>', re.S)
+FILTERS = re.compile(r'<nav class="mb-10 flex flex-wrap gap-2" aria-label="تصفية الأعمال">.*?</nav>', re.S)
 pj = set_h1(T["/projects"], SEO["projects/"]["h1"])
-page("projects/", **SEO["projects/"]["meta"], body=pj, section="projects/", wa_msg=MSG_PROJECTS)
-for route, body in T.items():
-    m = re.match(r"/projects\?f=(\w+)$", route)
-    if m:
-        page(f"projects/{m.group(1)}/", title=f"{SEO['projects/']['meta']['title']}", desc=SEO["projects/"]["meta"]["desc"],
-             body=set_h1(body, SEO["projects/"]["h1"]), section="projects/", wa_msg=MSG_PROJECTS, noindex=True)
-    m = re.match(r"/projects/([\w-]+)$", route)
-    if m:
-        name = h1_of(body)
-        page(f"projects/{m.group(1)}/", title=f"{name} | أعمال مزايا UPVC", desc=clip(first_p(body) or name),
-             body=body, section="projects/", wa_msg=f"السلام عليكم، شفت مشروع «{name}» وعايز تنفيذ مشابه.", noindex=True)
+pj = GRID.sub(lambda m: content.project_cards("../"), FILTERS.sub("", pj), count=1)
+page("projects/", **SEO["projects/"]["meta"], body=pj, section="projects/", wa_msg=MSG_PROJECTS,
+     ld=[breadcrumb_ld([("الرئيسية", ""), ("أعمالنا", "projects/")])])
+for p in content.PROJECTS:
+    path = f"projects/{p['slug']}/"
+    page(path, title=f"{p['title']} | أعمال مزايا UPVC", desc=clip(p["desc"] + " اطلب تنفيذ مشابه من مزايا."),
+         body=content.project_page(p, "../../"), section="projects/", og_image=f"assets/projects/{p['slug']}-1200.jpg",
+         wa_msg=f"السلام عليكم، شفت «{p['title']}» على موقعكم وعايز تنفيذ مشابه.",
+         ld=[breadcrumb_ld([("الرئيسية", ""), ("أعمالنا", "projects/"), (p["title"], path)])])
+refs["project"] = {p["slug"]: [p["title"], p["option"]] for p in content.PROJECTS}
 
 # about / contact
-page("about/", **SEO["about/"]["meta"], body=T["/about"], section="about/", wa_msg=MSG_HOME, ld=[LOCAL_BUSINESS])
+page("about/", **SEO["about/"]["meta"], body=GRID_HOME.sub(lambda m: content.project_cards("../"), T["/about"], count=1), section="about/", wa_msg=MSG_HOME, ld=[LOCAL_BUSINESS])
 page("contact/", **SEO["contact/"]["meta"], body=T["/contact"], section="contact/", wa_msg="السلام عليكم، عايز عرض سعر أبواب وشبابيك UPVC.", ld=[LOCAL_BUSINESS])
 page("contact/factory/", **SEO["contact/factory/"]["meta"], body=T["/contact?type=factory"], section="contact/", wa_msg=MSG_FACTORY)
 
@@ -340,7 +388,7 @@ PAGES[:] = [p for p in PAGES if p[0] != "404-tmp/"]
 
 # ---------- js ----------
 js = open(os.path.join(HERE, "site.js"), encoding="utf-8").read()
-js = js.replace("__REFS__", json.dumps(refs, ensure_ascii=False))
+js = js.replace("__REFS__", json.dumps(refs, ensure_ascii=False)).replace("__PROJECTS__", json.dumps([p["slug"] for p in content.PROJECTS]))
 open(f"{OUT}/assets/site.js", "w", encoding="utf-8").write(js)
 
 # ---------- sitemap / robots ----------
