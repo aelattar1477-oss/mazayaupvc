@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aelattar1477-oss.github.io/mazayaupvc/sitemap.xml
