@@ -290,6 +290,9 @@ def not_found():
 
 # Real project photos (sent by the company, 2026-12-13). Location not confirmed, so none is stated.
 PROJECTS = [
+    {"slug": "residential-building", "title": "شبابيك UPVC لواجهة عمارة سكنية", "type": "شبابيك", "prop": "عمارات",
+     "desc": "شبابيك وأبواب بلكونات UPVC بيضاء بضلفتين في كل أدوار واجهة عمارة سكنية.",
+     "alt": "واجهة عمارة سكنية فيها شبابيك وأبواب بلكونات UPVC بيضاء من تنفيذ مزايا", "option": "أكتر من نوع", "w": 974, "h": 844},
     {"slug": "villa-facade", "title": "شبابيك وأبواب UPVC لواجهة فيلا", "type": "أبواب وشبابيك", "prop": "فيلات",
      "desc": "أبواب جرّارة بزجاج كبير في الدور الأرضي وشبابيك UPVC في الدور العلوي لواجهة فيلا.",
      "alt": "واجهة فيلا فيها أبواب جرّارة وشبابيك UPVC من تنفيذ مزايا", "option": "أكتر من نوع", "w": 1200, "h": 900},
@@ -299,20 +302,23 @@ PROJECTS = [
     {"slug": "balcony-door", "title": "باب بلكونة UPVC أبيض بتقسيمات", "type": "أبواب", "prop": "فيلات",
      "desc": "باب بلكونة UPVC أبيض بضلفتين وتقسيمات في الزجاج، بيدخّل نور طبيعي للأوضة.",
      "alt": "باب بلكونة UPVC أبيض بضلفتين وتقسيمات من تنفيذ مزايا", "option": "باب بلكونة / تراس", "w": 1200, "h": 1600},
+    {"slug": "villa-garden-doors", "title": "أبواب جرّارة UPVC على الجنينة — فيلا", "type": "أبواب", "prop": "فيلات",
+     "desc": "أبواب UPVC جرّارة بزجاج كبير في الدور الأرضي بتفتح على جنينة الفيلا.",
+     "alt": "أبواب UPVC جرّارة في الدور الأرضي لفيلا على الجنينة من تنفيذ مزايا", "option": "باب بلكونة / تراس", "w": 1200, "h": 1600},
 ]
 
 
 def project_img(p, root, size, cls, eager=False):
     h600 = round(p["h"] * 600 / p["w"])
     return (f'<img src="{root}assets/projects/{p["slug"]}-{size}.jpg" '
-            f'srcset="{root}assets/projects/{p["slug"]}-600.jpg 600w, {root}assets/projects/{p["slug"]}-1200.jpg 1200w" '
+            f'srcset="{root}assets/projects/{p["slug"]}-600.jpg 600w, {root}assets/projects/{p["slug"]}-1200.jpg {p["w"]}w" '
             f'sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" width="600" height="{h600}" '
             f'alt="{E(p["alt"])}" class="{cls}"{"" if eager else " loading=\"lazy\""} decoding="async">')
 
 
-def project_cards(root, exclude=None):
+def project_cards(root, exclude=None, limit=None):
     out = '<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">'
-    for p in PROJECTS:
+    for p in [x for x in PROJECTS if x["slug"] != exclude][:limit]:
         if p["slug"] == exclude:
             continue
         out += (f'<a class="group card overflow-hidden transition hover:-translate-y-1 hover:shadow-lg" href="#/projects/{p["slug"]}">'
@@ -338,7 +344,7 @@ def project_page(p, root):
         f'<a class="btn-primary mt-8 w-full justify-center py-4 text-lg sm:w-auto" href="#/contact?type=home&amp;project={p["slug"]}@quote">اطلب تنفيذ مشابه</a>'
         "</div></section>"
         '<div class="container-x mt-20"><h2 class="mb-8 text-2xl font-black">أعمال تانية</h2>'
-        + project_cards(root, exclude=p["slug"]) + "</div></article>"
+        + project_cards(root, exclude=p["slug"], limit=3) + "</div></article>"
     )
 
 
