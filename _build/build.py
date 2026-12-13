@@ -38,6 +38,9 @@ for name, data in zip(font_names, fonts):
     css = css.replace(f"url(data:font/woff2;base64,{data})", f"url(fonts/{name}.woff2)", 1)
 open(f"{OUT}/assets/site.css", "w", encoding="utf-8").write(css)
 HERE = os.path.dirname(os.path.abspath(__file__))
+os.makedirs(f"{OUT}/assets/projects", exist_ok=True)
+for f in os.listdir(os.path.join(HERE, "projects")):
+    open(f"{OUT}/assets/projects/{f}", "wb").write(open(os.path.join(HERE, "projects", f), "rb").read())
 for asset in ("favicon.png", "logo.png", "logo-mark.png", "og-image.jpg"):
     open(f"{OUT}/assets/{asset}", "wb").write(open(os.path.join(HERE, asset), "rb").read())
 
@@ -64,8 +67,10 @@ def map_route(r):
         out = ""
     elif path == "/factory-supplies" and p.get("group") in GROUP:
         out = f"factory-supplies/{GROUP[p['group']]}/"
-    elif path == "/projects" and p.get("f"):
-        out = f"projects/{p['f']}/"
+    elif path.startswith("/projects/") and path.split("/")[2] not in {x["slug"] for x in content.PROJECTS}:
+        out = "projects/"  # old sample projects were removed
+    elif path == "/projects":
+        out = "projects/"
     elif path == "/contact":
         out = "contact/factory/" if p.get("type") == "factory" else "contact/"
         extra = {k: v for k, v in p.items() if k in ("product", "project", "item")}
@@ -182,7 +187,7 @@ def breadcrumb_ld(items):
     }
 
 
-def page(path, *, title, desc, body, section=None, wa_msg, noindex=False, ld=(), og_type="website", verify=False):
+def page(path, *, title, desc, body, section=None, wa_msg, noindex=False, ld=(), og_type="website", verify=False, og_image="assets/og-image.jpg"):
     depth = path.count("/")
     root = "../" * depth
     body = relink(clean(body), root)
@@ -201,8 +206,8 @@ def page(path, *, title, desc, body, section=None, wa_msg, noindex=False, ld=(),
         f'<meta property="og:type" content="{og_type}"><meta property="og:locale" content="ar_EG">',
         '<meta property="og:site_name" content="مزايا للأبواب والشبابيك MAZAYA U-PVC">',
         f'<meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}">',
-        f'<meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}assets/og-image.jpg">',
-        '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
+        f'<meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}{og_image}">',
+        '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if og_image.endswith("og-image.jpg") else "",
         '<meta name="twitter:card" content="summary_large_image">',
         f'<link rel="preload" href="{root}assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>',
         f'<link rel="stylesheet" href="{root}assets/site.css">',
@@ -248,10 +253,12 @@ MSG_FACTORY = "السلام عليكم، عايز تسعير توريد لمصن
 MSG_PROJECTS = "السلام عليكم، شفت أعمالكم وعايز تنفيذ مشابه."
 
 # home
+GRID_HOME = re.compile(r'<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">(?:<a class="group card[^"]*" href="#/projects/.*?</a>)+</div>', re.S)
 home = T["/"]
 home = set_h1(home, SEO[""]["h1"])
 home = home.replace("اختار نظام الفتح واللون والزجاج المناسب لمساحتك", "لبيت أهدى وأكثر راحة: اختار نظام الفتح واللون والزجاج المناسب لمساحتك", 1)
 home = home.replace("</section><section class=\"container-x relative z-10 -mt-14", "</section><section class=\"container-x relative z-10 -mt-14", 1)
+home = GRID_HOME.sub(lambda m: content.project_cards(""), home, count=1)
 home += content.home_extra()
 page("", **SEO[""]["meta"], body=home, section="", wa_msg=MSG_HOME, verify=True,
      ld=[LOCAL_BUSINESS, {"@context": "https://schema.org", "@type": "WebSite", "name": "مزايا للأبواب والشبابيك", "url": BASE, "inLanguage": "ar"}])
@@ -297,22 +304,23 @@ for group, slug in GROUP.items():
     page(f"factory-supplies/{slug}/", **cfg["meta"], body=body, section="factory-supplies/", wa_msg=cfg["wa"],
          ld=[breadcrumb_ld([("الرئيسية", ""), ("توريدات المصانع", "factory-supplies/"), (cfg["h1"], f"factory-supplies/{slug}/")])])
 
-# projects (sample projects: detail + filter pages stay out of Google until real photos are added)
+# projects: real photos from the company (the old sample projects were removed)
+GRID = re.compile(r'<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">(?:<a class="group card[^"]*" href="#/projects/.*?</a>)+</div>', re.S)
+FILTERS = re.compile(r'<nav class="mb-10 flex flex-wrap gap-2" aria-label="تصفية الأعمال">.*?</nav>', re.S)
 pj = set_h1(T["/projects"], SEO["projects/"]["h1"])
-page("projects/", **SEO["projects/"]["meta"], body=pj, section="projects/", wa_msg=MSG_PROJECTS)
-for route, body in T.items():
-    m = re.match(r"/projects\?f=(\w+)$", route)
-    if m:
-        page(f"projects/{m.group(1)}/", title=f"{SEO['projects/']['meta']['title']}", desc=SEO["projects/"]["meta"]["desc"],
-             body=set_h1(body, SEO["projects/"]["h1"]), section="projects/", wa_msg=MSG_PROJECTS, noindex=True)
-    m = re.match(r"/projects/([\w-]+)$", route)
-    if m:
-        name = h1_of(body)
-        page(f"projects/{m.group(1)}/", title=f"{name} | أعمال مزايا UPVC", desc=clip(first_p(body) or name),
-             body=body, section="projects/", wa_msg=f"السلام عليكم، شفت مشروع «{name}» وعايز تنفيذ مشابه.", noindex=True)
+pj = GRID.sub(lambda m: content.project_cards("../"), FILTERS.sub("", pj), count=1)
+page("projects/", **SEO["projects/"]["meta"], body=pj, section="projects/", wa_msg=MSG_PROJECTS,
+     ld=[breadcrumb_ld([("الرئيسية", ""), ("أعمالنا", "projects/")])])
+for p in content.PROJECTS:
+    path = f"projects/{p['slug']}/"
+    page(path, title=f"{p['title']} | أعمال مزايا UPVC", desc=clip(p["desc"] + " اطلب تنفيذ مشابه من مزايا."),
+         body=content.project_page(p, "../../"), section="projects/", og_image=f"assets/projects/{p['slug']}-1200.jpg",
+         wa_msg=f"السلام عليكم، شفت «{p['title']}» على موقعكم وعايز تنفيذ مشابه.",
+         ld=[breadcrumb_ld([("الرئيسية", ""), ("أعمالنا", "projects/"), (p["title"], path)])])
+refs["project"] = {p["slug"]: [p["title"], p["option"]] for p in content.PROJECTS}
 
 # about / contact
-page("about/", **SEO["about/"]["meta"], body=T["/about"], section="about/", wa_msg=MSG_HOME, ld=[LOCAL_BUSINESS])
+page("about/", **SEO["about/"]["meta"], body=GRID_HOME.sub(lambda m: content.project_cards("../"), T["/about"], count=1), section="about/", wa_msg=MSG_HOME, ld=[LOCAL_BUSINESS])
 page("contact/", **SEO["contact/"]["meta"], body=T["/contact"], section="contact/", wa_msg="السلام عليكم، عايز عرض سعر أبواب وشبابيك UPVC.", ld=[LOCAL_BUSINESS])
 page("contact/factory/", **SEO["contact/factory/"]["meta"], body=T["/contact?type=factory"], section="contact/", wa_msg=MSG_FACTORY)
 
@@ -340,7 +348,7 @@ PAGES[:] = [p for p in PAGES if p[0] != "404-tmp/"]
 
 # ---------- js ----------
 js = open(os.path.join(HERE, "site.js"), encoding="utf-8").read()
-js = js.replace("__REFS__", json.dumps(refs, ensure_ascii=False))
+js = js.replace("__REFS__", json.dumps(refs, ensure_ascii=False)).replace("__PROJECTS__", json.dumps([p["slug"] for p in content.PROJECTS]))
 open(f"{OUT}/assets/site.js", "w", encoding="utf-8").write(js)
 
 # ---------- sitemap / robots ----------

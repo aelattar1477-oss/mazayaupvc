@@ -108,7 +108,7 @@ SEO = {
         "h1": "أعمال مزايا في UPVC",
         "meta": {
             "title": "أعمالنا في شبابيك وتقفيل بلكونات UPVC | مزايا",
-            "desc": "شبابيك وأبواب وتقفيلات بلكونات UPVC من تنفيذ مزايا لشقق وفيلات في المنيا وسمالوط. اختار التنفيذ اللي يشبه مساحتك واطلب تنفيذ مشابه.",
+            "desc": "صور حقيقية لشبابيك وأبواب UPVC من تنفيذ مزايا. شوف التنفيذ اللي يشبه مساحتك واطلب تنفيذ مشابه على واتساب.",
         },
     },
     "about/": {
@@ -284,4 +284,58 @@ def not_found():
         '<p class="mt-4 text-lg leading-8 text-ink/70">ممكن الرابط اتغيّر. جرّب الصفحة الرئيسية أو كلّمنا على واتساب.</p>'
         '<div class="mt-8 flex flex-wrap justify-center gap-3"><a class="btn-primary" href="#/">الصفحة الرئيسية</a>'
         '<a class="btn-light" href="#/products">الأبواب والشبابيك</a></div></section>'
+    )
+
+
+# Real project photos (sent by the company, 2026-12-13). Location not confirmed, so none is stated.
+PROJECTS = [
+    {"slug": "villa-facade", "title": "شبابيك وأبواب UPVC لواجهة فيلا", "type": "أبواب وشبابيك", "prop": "فيلات",
+     "desc": "أبواب جرّارة بزجاج كبير في الدور الأرضي وشبابيك UPVC في الدور العلوي لواجهة فيلا.",
+     "alt": "واجهة فيلا فيها أبواب جرّارة وشبابيك UPVC من تنفيذ مزايا", "option": "أكتر من نوع", "w": 1200, "h": 900},
+    {"slug": "kitchen-window", "title": "شباك UPVC أبيض بتقسيمات — مطبخ", "type": "شبابيك", "prop": "فيلات",
+     "desc": "شباك UPVC أبيض بتقسيمات في الزجاج، متركّب في مطبخ مودرن.",
+     "alt": "شباك UPVC أبيض بتقسيمات في مطبخ من تنفيذ مزايا", "option": "", "w": 1200, "h": 900},
+    {"slug": "balcony-door", "title": "باب بلكونة UPVC أبيض بتقسيمات", "type": "أبواب", "prop": "فيلات",
+     "desc": "باب بلكونة UPVC أبيض بضلفتين وتقسيمات في الزجاج، بيدخّل نور طبيعي للأوضة.",
+     "alt": "باب بلكونة UPVC أبيض بضلفتين وتقسيمات من تنفيذ مزايا", "option": "باب بلكونة / تراس", "w": 1200, "h": 1600},
+]
+
+
+def project_img(p, root, size, cls, eager=False):
+    h600 = round(p["h"] * 600 / p["w"])
+    return (f'<img src="{root}assets/projects/{p["slug"]}-{size}.jpg" '
+            f'srcset="{root}assets/projects/{p["slug"]}-600.jpg 600w, {root}assets/projects/{p["slug"]}-1200.jpg 1200w" '
+            f'sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" width="600" height="{h600}" '
+            f'alt="{E(p["alt"])}" class="{cls}"{"" if eager else " loading=\"lazy\""} decoding="async">')
+
+
+def project_cards(root, exclude=None):
+    out = '<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">'
+    for p in PROJECTS:
+        if p["slug"] == exclude:
+            continue
+        out += (f'<a class="group card overflow-hidden transition hover:-translate-y-1 hover:shadow-lg" href="#/projects/{p["slug"]}">'
+                '<div class="relative aspect-[4/3] overflow-hidden bg-paper">'
+                + project_img(p, root, 600, "h-full w-full object-cover") +
+                '<div class="absolute inset-x-0 bottom-0 flex gap-2 bg-gradient-to-t from-black/60 to-transparent p-3">'
+                f'<span class="rounded-full bg-white/95 px-3 py-1 text-xs font-bold">{E(p["type"])}</span>'
+                f'<span class="rounded-full bg-accent px-3 py-1 text-xs font-bold text-ink">{E(p["prop"])}</span></div></div>'
+                f'<div class="p-5"><h3 class="text-lg font-bold group-hover:text-brand">{E(p["title"])}</h3>'
+                f'<p class="mt-2 line-clamp-2 leading-7 text-ink/70">{E(p["desc"])}</p></div></a>')
+    return out + "</div>"
+
+
+def project_page(p, root):
+    return (
+        '<article><div class="container-x pt-6"><nav class="flex items-center gap-1 text-sm text-ink/60" aria-label="مسار التصفح">'
+        f'<a class="hover:text-brand" href="#/projects">أعمالنا</a><span aria-hidden="true">‹</span><span class="text-ink">{E(p["title"])}</span></nav></div>'
+        '<section class="container-x mt-6 grid gap-10 lg:grid-cols-[1.15fr_1fr]">'
+        '<div class="card overflow-hidden">' + project_img(p, root, 1200, "w-full", eager=True) + "</div>"
+        f'<div><span class="eyebrow">{E(p["type"])}</span><h1 class="mt-2 text-3xl font-black leading-tight sm:text-4xl">{E(p["title"])}</h1>'
+        f'<p class="mt-4 text-lg leading-9 text-ink/75">{E(p["desc"])}</p>'
+        '<p class="mt-4 leading-8 text-ink/70">عجبك التنفيذ ده؟ ابعت مقاسات فتحاتك وصورها، ونجهّز لك عرض سعر لتنفيذ مشابه.</p>'
+        f'<a class="btn-primary mt-8 w-full justify-center py-4 text-lg sm:w-auto" href="#/contact?type=home&amp;project={p["slug"]}@quote">اطلب تنفيذ مشابه</a>'
+        "</div></section>"
+        '<div class="container-x mt-20"><h2 class="mb-8 text-2xl font-black">أعمال تانية</h2>'
+        + project_cards(root, exclude=p["slug"]) + "</div></article>"
     )

@@ -2,7 +2,8 @@
 (function () {
   var WA_NUMBER = "201008082544";
   var ROOT = document.body.getAttribute("data-root") || "./";
-  var REFS = {"product": {"casement-window": ["شباك مفصلي", "شباك مفصلي"], "tilt-turn-window": ["شباك مفصلي قلّاب (فتحتين)", "شباك مفصلي"], "sliding-window": ["شباك جرّار ضلفتين", "شباك جرّار"], "sliding-window-3": ["شباك جرّار ٣ ضلف", "شباك جرّار"], "balcony-door": ["باب بلكونة مفصلي", "باب بلكونة / تراس"], "sliding-door": ["باب جرّار للفتحات الكبيرة", "باب بلكونة / تراس"], "balcony-straight": ["تقفيلة بلكونة مستقيمة", "تقفيلة بلكونة"], "balcony-polygon": ["تقفيلة بلكونة متعددة الأضلاع", "تقفيلة بلكونة"]}, "project": {"balcony-enclosure-samalut": ["تقفيلة بلكونة — شقة بسمالوط", "تقفيلة بلكونة"], "villa-sliding-door": ["باب جرّار لتراس فيلا", "باب بلكونة / تراس"], "apartment-casement-windows": ["شبابيك مفصلية لغرف النوم", "شباك مفصلي"], "villa-polygon-balcony": ["تقفيلة بلكونة ركنية — فيلا", "تقفيلة بلكونة"], "apartment-sliding-windows": ["شبابيك جرّار لشقة كاملة", "شباك مفصلي"], "villa-balcony-doors": ["أبواب بلكونات مفصلية — فيلا", "باب بلكونة / تراس"]}, "item": {"cmxg2jc1p0009x77dk7pl98uv": "قطاع حلق (Frame)", "cmxg2jc1p000ax77dvcqmxl2f": "قطاع ضلفة مفصلي (Sash)", "cmxg2jc1p000bx77dwmwsoemy": "قطاع وسط (Mullion)", "cmxg2jc1p000cx77dmup4jy7u": "قطاعات جرّار", "cmxg2jc1p000dx77d2n9xl3iv": "مقابض شبابيك وأبواب", "cmxg2jc1p000ex77d1rjt6tr8": "مفصلات ضلف وأبواب", "cmxg2jc1p000fx77ddzvtm5fy": "أطقم غلق متعددة النقاط", "cmxg2jc1p000gx77dc8r2m9hw": "عجل وإكسسوارات جرّار", "cmxg2jc1p000hx77du31tw8lp": "حديد تقوية حلق", "cmxg2jc1p000ix77d9j188eo8": "حديد تقوية ضلفة", "cmxg2jc1p000jx77dz8dq6hgc": "حديد تقوية وسط"}};
+  var REFS = {"product": {"casement-window": ["شباك مفصلي", "شباك مفصلي"], "tilt-turn-window": ["شباك مفصلي قلّاب (فتحتين)", "شباك مفصلي"], "sliding-window": ["شباك جرّار ضلفتين", "شباك جرّار"], "sliding-window-3": ["شباك جرّار ٣ ضلف", "شباك جرّار"], "balcony-door": ["باب بلكونة مفصلي", "باب بلكونة / تراس"], "sliding-door": ["باب جرّار للفتحات الكبيرة", "باب بلكونة / تراس"], "balcony-straight": ["تقفيلة بلكونة مستقيمة", "تقفيلة بلكونة"], "balcony-polygon": ["تقفيلة بلكونة متعددة الأضلاع", "تقفيلة بلكونة"]}, "project": {"villa-facade": ["شبابيك وأبواب UPVC لواجهة فيلا", "أكتر من نوع"], "kitchen-window": ["شباك UPVC أبيض بتقسيمات — مطبخ", ""], "balcony-door": ["باب بلكونة UPVC أبيض بتقسيمات", "باب بلكونة / تراس"]}, "item": {"cmxg2jc1p0009x77dk7pl98uv": "قطاع حلق (Frame)", "cmxg2jc1p000ax77dvcqmxl2f": "قطاع ضلفة مفصلي (Sash)", "cmxg2jc1p000bx77dwmwsoemy": "قطاع وسط (Mullion)", "cmxg2jc1p000cx77dmup4jy7u": "قطاعات جرّار", "cmxg2jc1p000dx77d2n9xl3iv": "مقابض شبابيك وأبواب", "cmxg2jc1p000ex77d1rjt6tr8": "مفصلات ضلف وأبواب", "cmxg2jc1p000fx77ddzvtm5fy": "أطقم غلق متعددة النقاط", "cmxg2jc1p000gx77dc8r2m9hw": "عجل وإكسسوارات جرّار", "cmxg2jc1p000hx77du31tw8lp": "حديد تقوية حلق", "cmxg2jc1p000ix77d9j188eo8": "حديد تقوية ضلفة", "cmxg2jc1p000jx77dz8dq6hgc": "حديد تقوية وسط"}};
+  var PROJECTS = ["villa-facade", "kitchen-window", "balcony-door"];
 
   // Old single-page links (#/products, #/contact@quote ...) -> real pages.
   var GROUP = { profile: "wintech", accessory: "accessories", steel: "steel" };
@@ -14,7 +15,10 @@
     if (path === "/products" && CAT[anchor]) return CAT[anchor];
     if (path === "/" || path === "") out = "";
     else if (path === "/factory-supplies" && GROUP[p.get("group")]) out = "factory-supplies/" + GROUP[p.get("group")] + "/";
-    else if (path === "/projects" && p.get("f")) out = "projects/" + p.get("f") + "/";
+    else if (path === "/projects" || path.indexOf("/projects/") === 0) {
+      var slug = path.split("/")[2];
+      out = PROJECTS.indexOf(slug) > -1 ? "projects/" + slug + "/" : "projects/";
+    }
     else if (path === "/contact") {
       out = p.get("type") === "factory" ? "contact/factory/" : "contact/";
       var q = [];

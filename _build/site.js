@@ -3,6 +3,7 @@
   var WA_NUMBER = "201008082544";
   var ROOT = document.body.getAttribute("data-root") || "./";
   var REFS = __REFS__;
+  var PROJECTS = __PROJECTS__;
 
   // Old single-page links (#/products, #/contact@quote ...) -> real pages.
   var GROUP = { profile: "wintech", accessory: "accessories", steel: "steel" };
@@ -14,7 +15,10 @@
     if (path === "/products" && CAT[anchor]) return CAT[anchor];
     if (path === "/" || path === "") out = "";
     else if (path === "/factory-supplies" && GROUP[p.get("group")]) out = "factory-supplies/" + GROUP[p.get("group")] + "/";
-    else if (path === "/projects" && p.get("f")) out = "projects/" + p.get("f") + "/";
+    else if (path === "/projects" || path.indexOf("/projects/") === 0) {
+      var slug = path.split("/")[2];
+      out = PROJECTS.indexOf(slug) > -1 ? "projects/" + slug + "/" : "projects/";
+    }
     else if (path === "/contact") {
       out = p.get("type") === "factory" ? "contact/factory/" : "contact/";
       var q = [];
