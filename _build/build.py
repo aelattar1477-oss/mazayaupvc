@@ -89,9 +89,37 @@ def relink(fragment, root):
 
 
 def clean(fragment):
-    fragment = fragment.replace("<!--$--><!--/$-->", "").replace("<!-- -->", "")
+    fragment = relocate(fragment.replace("<!--$--><!--/$-->", "").replace("<!-- -->", ""))
     fragment = re.sub(r'<input type="hidden" name="\$ACTION[^"]*"(?: value="[^"]*")?/>', "", fragment)
     fragment = re.sub(r'<form ([^>]*?) action="" encType="multipart/form-data" method="POST">', r"<form \1>", fragment)
+    return fragment
+
+
+MAP_CARD = re.compile(r'<div class="card overflow-hidden"><iframe title="موقع مزايا على الخريطة".*?الاتجاهات على الخريطة</a></div></div>', re.S)
+PIN = re.search(r'<p class="flex items-center gap-2 font-bold">(<svg.*?</svg>)', s, re.S).group(1)
+NAV_ICON = re.search(r'class="btn-outline py-2">(<svg.*?</svg>)', s, re.S).group(1)
+
+
+def maps_dir(q):
+    return "https://www.google.com/maps/dir/?api=1&amp;destination=" + quote(q)
+
+
+def locations_card():
+    hq = content.LOCATIONS[0][2]
+    out = ('<div class="card overflow-hidden"><iframe title="المقر الرئيسي لمزايا على الخريطة" '
+           f'src="https://www.google.com/maps?q={quote(hq)}&amp;output=embed&amp;hl=ar" class="h-80 w-full border-0" '
+           'loading="lazy" referrerPolicy="no-referrer-when-downgrade"></iframe><div class="divide-y divide-black/5">')
+    for label, addr, q in content.LOCATIONS:
+        out += ('<div class="flex flex-wrap items-center justify-between gap-3 p-5">'
+                f'<p class="flex items-center gap-2"><span class="text-brand">{PIN}</span><span><span class="font-bold">{label}:</span> {addr}</span></p>'
+                f'<a href="{maps_dir(q)}" target="_blank" rel="noopener noreferrer" class="btn-outline py-2">{NAV_ICON} الاتجاهات</a></div>')
+    return out + "</div></div>"
+
+
+def relocate(fragment):
+    fragment = MAP_CARD.sub(lambda m: locations_card(), fragment)
+    fragment = fragment.replace("أو زورنا في المعرض.", "أو زورنا في المقر الرئيسي بالرحاب.")
+    fragment = fragment.replace('placeholder="مثال: سمالوط، المنيا"', 'placeholder="مثال: القاهرة الجديدة"')
     return fragment
 
 
@@ -154,6 +182,10 @@ EXTRA_FOOTER_LINKS = [
 
 def build_footer(root):
     f = logo(clean(footer), root)
+    m = re.search(r'<p class="flex items-center gap-2">(<svg.*?</svg>) قلوصنا، سمالوط، المنيا</p>', f, re.S)
+    f = f.replace(m.group(0), "".join(
+        f'<p class="flex items-center gap-2">{m.group(1)}<span><span class="font-bold text-white">{label}:</span> {addr}</span></p>'
+        for label, addr, _ in content.LOCATIONS))
     extra = "".join(f'<li><a class="hover:text-accent" href="#/{p.rstrip("/")}">{t}</a></li>' for p, t in EXTRA_FOOTER_LINKS)
     f = f.replace('تواصل معنا</a></li></ul>', 'تواصل معنا</a></li>' + extra + "</ul>", 1)
     return relink(f, root)
@@ -169,13 +201,21 @@ LOCAL_BUSINESS = {
     "@id": BASE + "#business",
     "name": "مزايا للأبواب والشبابيك",
     "alternateName": ["MAZAYA U-PVC", "مزايا UPVC"],
-    "description": "أبواب وشبابيك UPVC وتقفيل بلكونات للشقق والفيلات، وتوريد قطاعات Wintech التركية والإكسسوارات التركية وحديد التقوية لمصانع UPVC.",
+    "description": "أبواب وشبابيك UPVC وتقفيل بلكونات للشقق والفيلات، وتوريد قطاعات Wintech التركية والإكسسوارات التركية وحديد التقوية لمصانع UPVC. المقر الرئيسي في الرحاب، والمصنع في مدينة بدر، ومخازن القطاعات في المنيا.",
     "url": BASE,
     "logo": BASE + "assets/logo.png",
     "image": BASE + "assets/og-image.jpg",
     "telephone": "+201008082544",
-    "address": {"@type": "PostalAddress", "addressLocality": "قلوصنا، سمالوط", "addressRegion": "المنيا", "addressCountry": "EG"},
-    "areaServed": [{"@type": "AdministrativeArea", "name": "محافظة المنيا"}, {"@type": "City", "name": "سمالوط"}],
+    "address": {"@type": "PostalAddress", "streetAddress": "بجوار بوابة 24، الرحاب", "addressLocality": "القاهرة الجديدة",
+                "addressRegion": "القاهرة", "addressCountry": "EG"},
+    "areaServed": [{"@type": "City", "name": "القاهرة الجديدة"}, {"@type": "AdministrativeArea", "name": "محافظة القاهرة"},
+                   {"@type": "AdministrativeArea", "name": "محافظة المنيا"}],
+    "department": [
+        {"@type": "LocalBusiness", "name": "مصنع مزايا UPVC", "telephone": "+201008082544",
+         "address": {"@type": "PostalAddress", "streetAddress": "منطقة الـ250 فدان", "addressLocality": "مدينة بدر", "addressRegion": "القاهرة", "addressCountry": "EG"}},
+        {"@type": "LocalBusiness", "name": "مخازن قطاعات مزايا", "telephone": "+201008082544",
+         "address": {"@type": "PostalAddress", "addressLocality": "المنيا", "addressRegion": "المنيا", "addressCountry": "EG"}},
+    ],
     "knowsAbout": ["شبابيك UPVC", "أبواب UPVC", "تقفيل بلكونات UPVC", "قطاعات Wintech التركية"],
 }
 
@@ -288,8 +328,8 @@ for route, body in T.items():
     name = h1_of(body)
     cat = re.search(r'href="#/products@(\w+)"', body).group(1)
     cat_name, cat_path = CAT_NAME[cat]
-    desc = clip(f"{name} UPVC من مزايا: {first_p(body) or ''}", 120) + " اطلب عرض سعر في المنيا وسمالوط."
-    page(f"products/{slug}/", title=f"{name} UPVC في المنيا | مزايا", desc=desc, body=body, section="products/",
+    desc = clip(f"{name} UPVC من مزايا: {first_p(body) or ''}", 120) + " اطلب عرض سعر من مزايا."
+    page(f"products/{slug}/", title=f"{name} UPVC | مزايا", desc=desc, body=body, section="products/",
          wa_msg=f"السلام عليكم، عايز عرض سعر {name}. المقاسات التقريبية: ",
          ld=[breadcrumb_ld([("الرئيسية", ""), ("الأبواب والشبابيك", "products/"), (cat_name, cat_path), (name, f"products/{slug}/")])])
 
