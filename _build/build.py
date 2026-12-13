@@ -38,7 +38,7 @@ for name, data in zip(font_names, fonts):
     css = css.replace(f"url(data:font/woff2;base64,{data})", f"url(fonts/{name}.woff2)", 1)
 open(f"{OUT}/assets/site.css", "w", encoding="utf-8").write(css)
 HERE = os.path.dirname(os.path.abspath(__file__))
-for asset in ("favicon.svg", "logo.png", "og-image.jpg"):
+for asset in ("favicon.png", "logo.png", "logo-mark.png", "og-image.jpg"):
     open(f"{OUT}/assets/{asset}", "wb").write(open(os.path.join(HERE, asset), "rb").read())
 
 header = re.search(r"<header.*?</header>", s, re.S).group(0)
@@ -114,8 +114,17 @@ for m in re.finditer(r'<h3 class="font-bold">([^<]*)</h3>.*?item=([a-z0-9]+)@quo
 NAV_KEYS = ["", "products/", "factory-supplies/", "projects/", "about/", "contact/"]
 
 
+LOGO_SVG = re.compile(r'<svg viewBox="0 0 48 48" class="h-11 w-11 shrink-0".*?</svg>', re.S)
+
+
+def logo(fragment, root):
+    img = (f'<img src="{root}assets/logo-mark.png" width="201" height="112" alt="" '
+           'class="h-11 w-auto shrink-0">')
+    return LOGO_SVG.sub(img, fragment)
+
+
 def build_header(root, section):
-    h = header
+    h = logo(header, root)
     for key in NAV_KEYS:
         target = f'href="#/{key.rstrip("/")}"' if key else 'href="#/"'
         cls_on, cls_off = "text-brand", "text-ink/80"
@@ -139,7 +148,7 @@ EXTRA_FOOTER_LINKS = [
 
 
 def build_footer(root):
-    f = clean(footer)
+    f = logo(clean(footer), root)
     extra = "".join(f'<li><a class="hover:text-accent" href="#/{p.rstrip("/")}">{t}</a></li>' for p, t in EXTRA_FOOTER_LINKS)
     f = f.replace('تواصل معنا</a></li></ul>', 'تواصل معنا</a></li>' + extra + "</ul>", 1)
     return relink(f, root)
@@ -187,7 +196,7 @@ def page(path, *, title, desc, body, section=None, wa_msg, noindex=False, ld=(),
         '<meta name="robots" content="noindex, follow">' if noindex else "",
         f'<link rel="canonical" href="{url}">',
         '<meta name="theme-color" content="#d71920">',
-        f'<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">',
+        f'<link rel="icon" href="{root}assets/favicon.png" type="image/png">',
         f'<link rel="apple-touch-icon" href="{root}assets/logo.png">',
         f'<meta property="og:type" content="{og_type}"><meta property="og:locale" content="ar_EG">',
         '<meta property="og:site_name" content="مزايا للأبواب والشبابيك MAZAYA U-PVC">',
