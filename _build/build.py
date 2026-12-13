@@ -298,7 +298,7 @@ home = T["/"]
 home = set_h1(home, SEO[""]["h1"])
 home = home.replace("اختار نظام الفتح واللون والزجاج المناسب لمساحتك", "لبيت أهدى وأكثر راحة: اختار نظام الفتح واللون والزجاج المناسب لمساحتك", 1)
 home = home.replace("</section><section class=\"container-x relative z-10 -mt-14", "</section><section class=\"container-x relative z-10 -mt-14", 1)
-home = GRID_HOME.sub(lambda m: content.project_cards(""), home, count=1)
+home = GRID_HOME.sub(lambda m: content.project_cards("", limit=3), home, count=1)
 home += content.home_extra()
 page("", **SEO[""]["meta"], body=home, section="", wa_msg=MSG_HOME, verify=True,
      ld=[LOCAL_BUSINESS, {"@context": "https://schema.org", "@type": "WebSite", "name": "مزايا للأبواب والشبابيك", "url": BASE, "inLanguage": "ar"}])
@@ -360,7 +360,7 @@ for p in content.PROJECTS:
 refs["project"] = {p["slug"]: [p["title"], p["option"]] for p in content.PROJECTS}
 
 # about / contact
-page("about/", **SEO["about/"]["meta"], body=GRID_HOME.sub(lambda m: content.project_cards("../"), T["/about"], count=1), section="about/", wa_msg=MSG_HOME, ld=[LOCAL_BUSINESS])
+page("about/", **SEO["about/"]["meta"], body=GRID_HOME.sub(lambda m: content.project_cards("../", limit=3), T["/about"], count=1), section="about/", wa_msg=MSG_HOME, ld=[LOCAL_BUSINESS])
 page("contact/", **SEO["contact/"]["meta"], body=T["/contact"], section="contact/", wa_msg="السلام عليكم، عايز عرض سعر أبواب وشبابيك UPVC.", ld=[LOCAL_BUSINESS])
 page("contact/factory/", **SEO["contact/factory/"]["meta"], body=T["/contact?type=factory"], section="contact/", wa_msg=MSG_FACTORY)
 
